@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en" data-title-key="fbg.page_title">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Budget Calculator – Wise Financial Cambodia</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── Input sections ─────────────────────────────────────────────────────── */
+    .fbg-section { border-radius: 8px; padding: .75rem .85rem .5rem; margin-bottom: .9rem; }
+    .fbg-income  { background: #AFD3EF; }
+    .fbg-expense { background: #F6E08A; }
+    .fbg-section h4 {
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--text-medium);
+      margin-bottom: .6rem;
+    }
+    .fbg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .6rem;
+      margin-bottom: .45rem;
+      font-size: .875rem;
+      color: #333;
+    }
+    .fbg-row .fbg-label { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+    .fbg-row .fbg-icon  { width: 1.3rem; text-align: center; flex-shrink: 0; }
+    .fbg-row .fbg-amount { white-space: nowrap; flex-shrink: 0; }
+    .fbg-input {
+      width: 90px;
+      text-align: right;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: .25rem .4rem;
+      font-size: .875rem;
+      font-family: inherit;
+      color: #0000ff;
+      background: #fff;
+    }
+    .fbg-input:focus { outline: none; border-color: var(--green-600); }
+    .fbg-total {
+      display: flex;
+      justify-content: space-between;
+      padding: .45rem .7rem;
+      border-radius: 4px;
+      background: var(--green-800);
+      color: #fff;
+      font-weight: 700;
+      font-size: .875rem;
+      margin-top: .35rem;
+    }
+
+    /* ── Results ────────────────────────────────────────────────────────────── */
+    .fbg-hero-negative { background: linear-gradient(135deg, #8B1A1A, #C0392B); }
+    .fbg-hero-even     { background: linear-gradient(135deg, #7A5A00, #D9A300); }
+    .fbg-verdict {
+      text-align: center;
+      font-weight: 600;
+      font-size: .92rem;
+      padding: .55rem .8rem;
+      border-radius: 6px;
+      margin-bottom: .9rem;
+      background: var(--green-50);
+      border: 1px solid var(--green-200);
+      color: var(--green-800);
+    }
+    .fbg-verdict.negative { background: #FDECEA; border-color: #E8A39B; color: #8B1A1A; }
+    .fbg-verdict.caution  { background: #FFF8E1; border-color: #E6C86A; color: #7A5A00; }
+    .result-item .r-sub { font-size: .72rem; margin-top: .1rem; font-weight: 600; }
+    .result-item.tone-positive .r-sub { color: #2D5A1B; }
+    .result-item.tone-caution  .r-sub { color: #7A5A00; }
+    .result-item.tone-negative .r-sub, .result-item.tone-negative .r-value { color: #8B1A1A; }
+
+    .fbg-breakdown { list-style: none; margin-top: .4rem; }
+    .fbg-breakdown li {
+      display: flex;
+      justify-content: space-between;
+      gap: .6rem;
+      padding: .3rem .1rem;
+      border-bottom: 1px solid var(--border);
+      font-size: .85rem;
+    }
+    .fbg-breakdown li span:last-child { white-space: nowrap; font-weight: 600; }
+
+    @media (max-width: 640px) {
+      .fbg-input { width: 74px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <img src="assets/logo.png" alt="Wise Financial Cambodia" class="header-logo">
+    <div class="header-title">
+      <h1 data-i18n="site.name">Wise Financial Cambodia</h1>
+      <span data-i18n="site.tagline">Financial Education Tools</span>
+    </div>
+    <nav>
+      <a href="index.html" data-i18n="nav.all">All Calculators</a>
+      <a href="index.html#savings" data-i18n="nav.savings">Savings</a>
+      <a href="index.html#loans" data-i18n="nav.loans">Loans</a>
+      <a href="index.html#budgeting" class="active" data-i18n="nav.budgeting">Budgeting</a>
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="en" onclick="WFC.setLang('en')">EN</button>
+        <button class="lang-btn" data-lang="km" onclick="WFC.setLang('km')">ខ្មែរ</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="breadcrumb">
+  <div class="breadcrumb-inner">
+    <a href="index.html" data-i18n="bread.calculators">Calculators</a>
+    &rsaquo; <span data-i18n="nav.budgeting">Budgeting</span>
+    &rsaquo; <span data-i18n="fbg.bread">Family Budget</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Print-only header -->
+  <div class="print-header">
+    <img src="assets/logo.png" alt="Wise Financial Cambodia">
+    <div class="print-header-text">
+      <h3 data-i18n="site.name">Wise Financial Cambodia</h3>
+      <p><span data-i18n="fbg.print_title">Family Budget Calculator</span> &mdash; <span data-i18n="print.date_prefix">printed</span> <span id="printDate"></span></p>
+    </div>
+  </div>
+
+  <div class="page-title">
+    <h2 data-i18n="fbg.page_title">Personal / Family Budget Calculator</h2>
+    <p data-i18n="fbg.page_desc">Enter what your family earns and spends each month to see what is left over, and where the money goes.</p>
+  </div>
+
+  <div class="calc-grid">
+
+    <!-- ── INPUTS ─────────────────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header" data-i18n="fbg.section.inputs">Monthly Income &amp; Expenses</div>
+      <div class="card-body" style="padding:.6rem .75rem .85rem">
+
+        <!-- Currency toggle -->
+        <div class="currency-toggle" style="margin-bottom:.75rem">
+          <button class="currency-btn active" data-currency="USD" onclick="setCurrency('USD')" data-i18n="currency.usd">$ USD</button>
+          <button class="currency-btn"        data-currency="KHR" onclick="setCurrency('KHR')" data-i18n="currency.khr">&#6107; KHR</button>
+        </div>
+        <div class="input-group" id="exrateGroup" style="display:none;margin-bottom:.6rem">
+          <label data-i18n="loan.exrate">Exchange Rate (1 USD =)</label>
+          <div class="input-wrapper">
+            <input type="number" id="exchangeRate" value="4000" min="1" step="100" oninput="calculate()">
+            <span class="input-suffix" data-i18n="currency.khr_code">KHR</span>
+          </div>
+        </div>
+
+        <!-- Income -->
+        <div class="fbg-section fbg-income">
+          <h4 data-i18n="fbg.section.income">Monthly income</h4>
+          <div class="fbg-row">
+            <span class="fbg-label" data-i18n="fbg.input.salary">Salary / Business</span>
+            <span class="fbg-amount"><span class="sym">$</span> <input class="fbg-input" type="number" id="salary" value="700" min="0" step="10" oninput="calculate()"></span>
+          </div>
+          <div class="fbg-row">
+            <span class="fbg-label" data-i18n="fbg.input.other_income">Other Income</span>
+            <span class="fbg-amount"><span class="sym">$</span> <input class="fbg-input" type="number" id="otherIncome" value="300" min="0" step="10" oninput="calculate()"></span>
+          </div>
+        </div>
+
+        <!-- Expenses -->
+        <div class="fbg-section fbg-expense">
+          <h4 data-i18n="fbg.section.expenses">Monthly expenses</h4>
+          <div id="expenseRows"></div>
+        </div>
+
+        <div class="fbg-total">
+          <span data-i18n="fbg.result.expense">Total Monthly Expense</span>
+          <span id="r-total-exp">$0</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── RESULTS ─────────────────────────────────────────────────────────── -->
+    <div>
+      <div class="card">
+        <div class="card-header dark" data-i18n="fbg.result.balance">Final Balance</div>
+        <div class="card-body">
+
+          <div class="result-hero" id="heroBox">
+            <div class="r-label" data-i18n="fbg.result.balance">Final Balance</div>
+            <div class="r-value" id="r-balance">$0</div>
+            <div class="r-sub" data-i18n="fbg.result.balance_sub">Income minus expenses, each month</div>
+          </div>
+
+          <div class="fbg-verdict" id="r-verdict"></div>
+
+          <div class="results-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div class="result-item">
+              <div class="r-label" data-i18n="fbg.result.income">Total Monthly Income</div>
+              <div class="r-value" id="r-income">$0</div>
+            </div>
+            <div class="result-item">
+              <div class="r-label" data-i18n="fbg.result.expense">Total Monthly Expense</div>
+              <div class="r-value" id="r-expense">$0</div>
+            </div>
+            <div class="result-item" id="spendBox">
+              <div class="r-label" data-i18n="fbg.result.spend_rate">Spent from income</div>
+              <div class="r-value" id="r-spend">0%</div>
+              <div class="r-sub" data-i18n="fbg.result.spend_rate_sub">Of monthly income</div>
+            </div>
+          </div>
+
+          <div class="results-grid" id="levelGrid">
+            <div class="result-item" id="savingBox">
+              <div class="r-label" data-i18n="fbg.result.saving">Saving rate</div>
+              <div class="r-value" id="r-saving">0%</div>
+              <div class="r-sub" id="r-saving-level"></div>
+            </div>
+            <div class="result-item" id="dtiBox">
+              <div class="r-label" data-i18n="fbg.result.dti">Debt-to-income (DTI)</div>
+              <div class="r-value" id="r-dti">0%</div>
+              <div class="r-sub" id="r-dti-level"></div>
+            </div>
+          </div>
+
+          <div class="section-label" data-i18n="fbg.breakdown.title">Where your money goes</div>
+          <ul class="fbg-breakdown" id="breakdown"></ul>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end calc-grid -->
+
+  <!-- ── CHARTS ─────────────────────────────────────────────────────────────── -->
+  <div class="card chart-card">
+    <div class="card-header" data-i18n="fbg.compare.title">Income vs Expense</div>
+    <div class="chart-container" style="max-height:280px">
+      <canvas id="compareChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="card-header" data-i18n="fbg.chart.title">Monthly expenses by category</div>
+    <div class="chart-container">
+      <canvas id="expenseChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ── PRINT BAR ─────────────────────────────────────────────────────────── -->
+  <div class="print-bar">
+    <div class="print-note" data-i18n-html="print.note">
+      Click <strong>Print / Save as PDF</strong> to export results.
+    </div>
+    <button class="btn-print" onclick="window.print()">
+      &#128424; <span data-i18n="print.btn">Print / Save as PDF</span>
+    </button>
+  </div>
+
+</div><!-- end container -->
+
+<footer>
+  <p data-i18n="site.footer.edu_short">Calculators are for educational purposes only.</p>
+</footer>
+
+<script src="lang.js?v=40"></script>
+<script src="i18n.js?v=2"></script>
+<script>
+'use strict';
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let compareChart = null;
+let expenseChart = null;
+let currency     = 'USD';
+
+// ── i18n shorthand ─────────────────────────────────────────────────────────────
+function T(k) { return (typeof WFC !== 'undefined') ? WFC.t(k) : k; }
+
+// ── Data ───────────────────────────────────────────────────────────────────────
+// Defaults are US dollars a month. `key` is the i18n suffix: fbg.expense.<key>
+const EXPENSES = [
+  { id: 'rent',          key: 'rent',          icon: '🏠', value: 120 },
+  { id: 'utilities',     key: 'utilities',     icon: '⚡', value: 50  },
+  { id: 'food',          key: 'food',          icon: '🧺', value: 150 },
+  { id: 'transport',     key: 'transport',     icon: '🚌', value: 50  },
+  { id: 'school',        key: 'school',        icon: '🎓', value: 150 },
+  { id: 'medical',       key: 'medical',       icon: '🩺', value: 10  },
+  { id: 'saving',        key: 'saving',        icon: '🐷', value: 50  },
+  { id: 'giving',        key: 'giving',        icon: '🤲', value: 10  },
+  { id: 'eatingOut',     key: 'eating_out',    icon: '🍴', value: 20  },
+  { id: 'shopping',      key: 'shopping',      icon: '🛍️', value: 20  },
+  { id: 'entertainment', key: 'entertainment', icon: '🎬', value: 20  },
+  { id: 'debts',         key: 'debts',         icon: '💳', value: 300 },
+  { id: 'otherExpense',  key: 'other',         icon: '⋯',  value: 50  }
+];
+const INCOME_COLOR  = '#AFD3EF';
+const EXPENSE_COLOR = '#F6E08A';
+
+// ── Formatting ─────────────────────────────────────────────────────────────────
+function getXR() { return Math.max(1, parseFloat(document.getElementById('exchangeRate').value) || 4000); }
+function fmtMoney(v) {
+  const sign = v < 0 ? '-' : '';
+  const n = Math.abs(Math.round(v)).toLocaleString('en-US');
+  return currency === 'KHR' ? sign + '&#6107; ' + n : sign + '$' + n;
+}
+function pct(v) { return (v * 100).toFixed(1) + '%'; }
+function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+// ── Build the expense rows ─────────────────────────────────────────────────────
+function buildRows() {
+  document.getElementById('expenseRows').innerHTML = EXPENSES.map(e =>
+    '<div class="fbg-row">' +
+      '<span class="fbg-label"><span class="fbg-icon" aria-hidden="true">' + e.icon + '</span>' +
+        '<span data-i18n="fbg.expense.' + e.key + '"></span></span>' +
+      '<span class="fbg-amount"><span class="sym">$</span> ' +
+        '<input class="fbg-input" type="number" id="' + e.id + '" value="' + e.value + '" min="0" step="5" oninput="calculate()"></span>' +
+    '</div>'
+  ).join('');
+}
+
+// ── Currency toggle ─────────────────────────────────────────────────────────────
+const INPUT_IDS = ['salary', 'otherIncome'].concat(EXPENSES.map(e => e.id));
+
+function setCurrency(newCur) {
+  if (currency === newCur) return;
+  const xr = getXR();
+  INPUT_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    const v  = parseFloat(el.value) || 0;
+    el.value = newCur === 'KHR' ? Math.round(v * xr) : (v / xr).toFixed(0);
+  });
+  currency = newCur;
+  document.querySelectorAll('.currency-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.currency === newCur)
+  );
+  document.getElementById('exrateGroup').style.display = newCur === 'KHR' ? '' : 'none';
+  const sym = newCur === 'KHR' ? '&#6107;' : '$';
+  document.querySelectorAll('.sym').forEach(s => { s.innerHTML = sym; });
+  calculate();
+}
+
+// ── Main calculate ──────────────────────────────────────────────────────────────
+function calculate() {
+  const totalIncome  = num('salary') + num('otherIncome');
+  const amounts      = {};
+  EXPENSES.forEach(e => { amounts[e.id] = num(e.id); });
+  const totalExpense = EXPENSES.reduce((s, e) => s + amounts[e.id], 0);
+  const balance      = totalIncome - totalExpense;
+
+  // Round to a cent so floating-point noise never reads as "overspent".
+  const cents  = Math.round(balance * 100);
+  const status = cents > 0 ? 'leftover' : cents === 0 ? 'even' : 'overspent';
+
+  const spendRate  = totalIncome > 0 ? totalExpense / totalIncome : 0;
+  const savingRate = totalIncome > 0 ? amounts.saving / totalIncome : 0;
+  const dti        = totalIncome > 0 ? (amounts.rent + amounts.utilities + amounts.debts) / totalIncome : 0;
+  // 20%+ excellent, 10%+ safe, else low  |  40%+ high, 25%+ manageable, else safe
+  const savingLevel = savingRate >= 0.2 ? 'excellent' : savingRate >= 0.1 ? 'safe' : 'low';
+  const debtLevel   = dti >= 0.4 ? 'high' : dti >= 0.25 ? 'manageable' : 'safe';
+  const levelTone   = { excellent: 'positive', safe: 'positive', manageable: 'caution', low: 'caution', high: 'negative' };
+
+  // Summary
+  document.getElementById('r-total-exp').innerHTML = fmtMoney(totalExpense);
+  document.getElementById('r-balance').innerHTML   = fmtMoney(balance);
+  document.getElementById('r-income').innerHTML    = fmtMoney(totalIncome);
+  document.getElementById('r-expense').innerHTML   = fmtMoney(totalExpense);
+  document.getElementById('r-spend').textContent   = pct(spendRate);
+
+  const hero = document.getElementById('heroBox');
+  hero.classList.toggle('fbg-hero-negative', status === 'overspent');
+  hero.classList.toggle('fbg-hero-even', status === 'even');
+
+  const icons = { leftover: '✅', even: '⚖️', overspent: '⚠️' };
+  const verdict = document.getElementById('r-verdict');
+  verdict.textContent = icons[status] + ' ' + T('fbg.status.' + status);
+  verdict.className = 'fbg-verdict' + (status === 'overspent' ? ' negative' : status === 'even' ? ' caution' : '');
+
+  document.getElementById('spendBox').className = 'result-item' + (spendRate > 1 ? ' tone-negative' : '');
+
+  // Saving rate and DTI only make sense with some income.
+  document.getElementById('levelGrid').style.display = totalIncome > 0 ? '' : 'none';
+  document.getElementById('r-saving').textContent = pct(savingRate);
+  document.getElementById('r-saving-level').textContent = T('fbg.saving_level.' + savingLevel);
+  document.getElementById('savingBox').className = 'result-item tone-' + levelTone[savingLevel];
+  document.getElementById('r-dti').textContent = pct(dti);
+  document.getElementById('r-dti-level').textContent = T('fbg.debt_level.' + debtLevel);
+  document.getElementById('dtiBox').className = 'result-item tone-' + levelTone[debtLevel];
+
+  // Biggest costs first
+  const ranked = EXPENSES.map(e => ({ e, amount: amounts[e.id] }))
+    .sort((a, b) => b.amount - a.amount);
+  document.getElementById('breakdown').innerHTML = ranked.map(r => {
+    const share = totalExpense > 0 ? r.amount / totalExpense : 0;
+    return '<li><span>' + r.e.icon + ' ' + T('fbg.expense.' + r.e.key) + '</span>' +
+           '<span>' + fmtMoney(r.amount) + ' · ' + pct(share) + '</span></li>';
+  }).join('');
+
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('en-GB',
+    { day: '2-digit', month: 'short', year: 'numeric' });
+
+  drawCharts(totalIncome, totalExpense, balance, ranked);
+}
+
+// ── Charts ──────────────────────────────────────────────────────────────────────
+function axisMoney(v) {
+  if (currency === 'KHR') return '៛' + (v / 1000).toFixed(0) + 'K';
+  return '$' + (Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'K' : v);
+}
+function plainMoney(v) {
+  const n = Math.abs(Math.round(v)).toLocaleString('en-US');
+  return (v < 0 ? '-' : '') + (currency === 'KHR' ? '៛ ' : '$') + n;
+}
+
+function drawCharts(totalIncome, totalExpense, balance, ranked) {
+  if (compareChart) compareChart.destroy();
+  if (expenseChart) expenseChart.destroy();
+
+  const balanceColor = balance < 0 ? '#C0392B' : '#548235';
+  compareChart = new Chart(document.getElementById('compareChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: [T('fbg.compare.income'), T('fbg.compare.expense'), T('fbg.compare.balance')],
+      datasets: [{
+        data: [totalIncome, totalExpense, balance],
+        backgroundColor: [INCOME_COLOR, EXPENSE_COLOR, balanceColor],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => '  ' + plainMoney(c.raw) } }
+      },
+      scales: { y: { ticks: { callback: axisMoney } } }
+    }
+  });
+
+  expenseChart = new Chart(document.getElementById('expenseChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ranked.map(r => T('fbg.expense.' + r.e.key)),
+      datasets: [{
+        data: ranked.map(r => r.amount),
+        backgroundColor: ranked.map(r => r.e.id === 'debts' ? '#C0392B' : '#D9A300'),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      aspectRatio: 1.6,
+      indexAxis: 'y',
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => '  ' + plainMoney(c.raw) } }
+      },
+      scales: { x: { ticks: { callback: axisMoney } } }
+    }
+  });
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────────
+buildRows();
+calculate();
+</script>
+
+</body>
+</html>
