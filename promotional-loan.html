@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en" data-title-key="pl.page_title">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Promotional Loan Calculator – Wise Financial Cambodia</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .promo-period {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: .5rem;
+      align-items: end;
+      padding: .6rem .65rem .1rem;
+      margin-bottom: .5rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--green-50);
+    }
+    .promo-remove {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: .55rem .5rem;
+      margin-bottom: .8rem;
+      color: var(--text-light);
+    }
+    .promo-remove:hover { color: var(--green-900); }
+    .promo-warning {
+      display: none;
+      padding: .7rem .9rem;
+      border-radius: 6px;
+      background: #FDECEA;
+      border: 1px solid #E8A39B;
+      color: #8B1A1A;
+      font-weight: 600;
+      font-size: .88rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <img src="assets/logo.png" alt="Wise Financial Cambodia" class="header-logo">
+    <div class="header-title">
+      <h1 data-i18n="site.name">Wise Financial Cambodia</h1>
+      <span data-i18n="site.tagline">Financial Education Tools</span>
+    </div>
+    <nav>
+      <a href="index.html" data-i18n="nav.all">All Calculators</a>
+      <a href="index.html#savings" data-i18n="nav.savings">Savings</a>
+      <a href="index.html#loans" class="active" data-i18n="nav.loans">Loans</a>
+      <a href="index.html#budgeting" data-i18n="nav.budgeting">Budgeting</a>
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="en" onclick="WFC.setLang('en')">EN</button>
+        <button class="lang-btn" data-lang="km" onclick="WFC.setLang('km')">ខ្មែរ</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="breadcrumb">
+  <div class="breadcrumb-inner">
+    <a href="index.html" data-i18n="bread.calculators">Calculators</a>
+    &rsaquo; <span data-i18n="bread.loans">Loans</span>
+    &rsaquo; <span data-i18n="pl.bread">Promotional Loan</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Print-only header -->
+  <div class="print-header">
+    <img src="assets/logo.png" alt="Wise Financial Cambodia">
+    <div class="print-header-text">
+      <h3 data-i18n="site.name">Wise Financial Cambodia</h3>
+      <p><span data-i18n="pl.page_title">Promotional Loan Calculator</span> &mdash; <span data-i18n="print.date_prefix">printed</span> <span id="printDate"></span></p>
+    </div>
+  </div>
+
+  <div class="page-title">
+    <h2 data-i18n="pl.page_title">Promotional Loan Calculator</h2>
+    <p data-i18n="pl.page_desc">A loan with one or more promotional rate periods, then a base rate. Enter the monthly payment you want to make to see when you are debt free.</p>
+  </div>
+
+  <div class="calc-grid">
+
+    <!-- ── INPUTS ─────────────────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header" data-i18n="pl.section.inputs">Loan Details</div>
+      <div class="card-body">
+
+        <div class="input-group">
+          <label data-i18n="pl.start_date">Loan Start Date</label>
+          <div class="input-wrapper">
+            <input type="date" id="startDate" onchange="calculate()">
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label data-i18n="pl.loan_amount">Loan Amount</label>
+          <div class="input-wrapper">
+            <span class="input-prefix">$</span>
+            <input type="number" id="loanAmount" value="10000" min="0" step="100" oninput="calculate()">
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label data-i18n="pl.base_rate">Base Annual Interest Rate (%)</label>
+          <div class="input-wrapper">
+            <input type="number" id="baseRate" value="5.5" min="0" step="0.01" oninput="calculate()">
+            <span class="input-suffix">%</span>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label data-i18n="pl.payment">Desired Monthly Payment</label>
+          <div class="input-wrapper">
+            <span class="input-prefix">$</span>
+            <input type="number" id="payment" value="200" min="0" step="10" oninput="calculate()">
+          </div>
+        </div>
+
+        <div class="section-label" data-i18n="pl.periods">Promotional Periods</div>
+        <div id="periods"></div>
+        <button class="btn-secondary" type="button" onclick="addPeriod()" data-i18n="pl.add_period">Add Period</button>
+
+      </div>
+    </div>
+
+    <!-- ── RESULTS ─────────────────────────────────────────────────────────── -->
+    <div>
+      <div class="card">
+        <div class="card-header dark" data-i18n="pl.section.results">Results</div>
+        <div class="card-body">
+
+          <div class="promo-warning" id="tooLow" data-i18n="pl.too_low">Monthly payment is too low to pay off the loan</div>
+
+          <div id="resultsBody">
+            <div class="result-hero">
+              <div class="r-label" data-i18n="pl.total_months">Total Months to Pay</div>
+              <div class="r-value" id="r-months">0</div>
+              <div class="r-sub"><span data-i18n="pl.debt_free_date">Debt Free Date</span>: <span id="r-date">–</span></div>
+            </div>
+            <div class="results-grid">
+              <div class="result-item">
+                <div class="r-label" data-i18n="pl.total_paid">Total Amount Paid</div>
+                <div class="r-value" id="r-paid">$0</div>
+              </div>
+              <div class="result-item">
+                <div class="r-label" data-i18n="pl.total_interest">Total Interest Paid</div>
+                <div class="r-value" id="r-interest">$0</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end calc-grid -->
+
+  <!-- ── CHART ──────────────────────────────────────────────────────────────── -->
+  <div class="card chart-card" id="chartCard">
+    <div class="card-header" data-i18n="pl.chart.title">Balance and payments over time</div>
+    <div class="chart-container">
+      <canvas id="plChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ── SCHEDULE ────────────────────────────────────────────────────────── -->
+  <div class="card schedule-card">
+    <div class="schedule-controls">
+      <strong style="font-size:.82rem" data-i18n="pl.sched.title">Payment Schedule</strong>
+      <button class="btn-secondary" id="toggleBtn" onclick="toggleSchedule()" data-i18n="schedule.show">Show Schedule</button>
+      <span class="schedule-count" id="scheduleCount"></span>
+    </div>
+    <div class="schedule-wrapper" id="scheduleWrapper" style="display:none">
+      <table class="schedule-table">
+        <thead>
+          <tr>
+            <th data-i18n="pl.sched.num">No.</th>
+            <th data-i18n="pl.sched.date">Payment Date</th>
+            <th data-i18n="pl.sched.rate">Interest Rate</th>
+            <th data-i18n="pl.sched.principal">Principal</th>
+            <th data-i18n="pl.sched.interest">Interest</th>
+            <th data-i18n="pl.sched.total">Total Payment</th>
+            <th data-i18n="pl.sched.remaining">Remaining Principal</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="print-bar">
+    <div class="print-note" data-i18n-html="print.note">Click <strong>Print / Save as PDF</strong> to export.</div>
+    <button class="btn-print" onclick="window.print()">&#128424; <span data-i18n="print.btn">Print / Save as PDF</span></button>
+  </div>
+
+</div><!-- end container -->
+
+<footer>
+  <p data-i18n="site.footer.edu_short">Calculators are for educational purposes only.</p>
+</footer>
+
+<script src="lang.js?v=40"></script>
+<script src="i18n.js?v=2"></script>
+<script>
+'use strict';
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let plChart  = null;
+let schedule = [];
+// Each promotional period: how many months, and the rate that applies.
+let periods  = [{ months: 6, rate: 0 }];
+
+// ── i18n shorthand ─────────────────────────────────────────────────────────────
+function T(k) { return (typeof WFC !== 'undefined') ? WFC.t(k) : k; }
+
+// ── Formatting ─────────────────────────────────────────────────────────────────
+function fmt(v) {
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtMonth(d) {
+  return d.toLocaleDateString(WFC.getLang() === 'km' ? 'km-KH' : 'en-US', { month: 'long', year: 'numeric' });
+}
+function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+// ── Promotional periods ────────────────────────────────────────────────────────
+function renderPeriods() {
+  document.getElementById('periods').innerHTML = periods.map((p, i) =>
+    '<div class="promo-period">' +
+      '<div class="input-group"><label>' + T('pl.period_months') + '</label>' +
+        '<div class="input-wrapper"><input type="number" min="1" step="1" value="' + p.months + '" ' +
+        'oninput="setPeriod(' + i + ',\'months\',this.value)"></div></div>' +
+      '<div class="input-group"><label>' + T('pl.period_rate') + '</label>' +
+        '<div class="input-wrapper"><input type="number" min="0" step="0.01" value="' + p.rate + '" ' +
+        'oninput="setPeriod(' + i + ',\'rate\',this.value)"><span class="input-suffix">%</span></div></div>' +
+      '<button type="button" class="promo-remove" title="' + T('pl.remove') + '" onclick="removePeriod(' + i + ')">&times;</button>' +
+    '</div>'
+  ).join('');
+}
+function setPeriod(i, field, value) {
+  periods[i][field] = field === 'months' ? (parseInt(value, 10) || 0) : (parseFloat(value) || 0);
+  calculate();
+}
+function addPeriod()     { periods.push({ months: 3, rate: 0 }); renderPeriods(); calculate(); }
+function removePeriod(i) { periods.splice(i, 1); renderPeriods(); calculate(); }
+
+// ── Schedule ───────────────────────────────────────────────────────────────────
+// For each month, the rate is the promotional rate of the period that month falls
+// in, or the base rate once the periods run out. Payment is a fixed amount; the
+// last payment is whatever is left.
+function buildSchedule() {
+  const baseRate = num('baseRate');
+  const payment  = num('payment');
+  let balance    = num('loanAmount');
+  const date     = new Date(document.getElementById('startDate').value || Date.now());
+  const rows     = [];
+
+  for (let m = 0; balance > 0.005 && m <= 360; m++) {
+    let rate = baseRate;
+    let upTo = 0;
+    for (const p of periods) {
+      upTo += p.months;
+      if (m < upTo) { rate = p.rate; break; }
+    }
+    const interest  = balance * rate / 100 / 12;
+    const principal = Math.min(payment - interest, balance);
+    if (principal <= 0) return [];      // payment does not even cover the interest
+    balance -= principal;
+    rows.push({
+      date: new Date(date), rate, principal, interest,
+      total: principal + interest, remaining: Math.max(balance, 0)
+    });
+    date.setMonth(date.getMonth() + 1);
+  }
+  return rows;
+}
+
+// ── Main calculate ──────────────────────────────────────────────────────────────
+function calculate() {
+  schedule = buildSchedule();
+  const amount = num('loanAmount');
+  const tooLow = schedule.length === 0 && amount > 0;
+
+  document.getElementById('tooLow').style.display      = tooLow ? 'block' : 'none';
+  document.getElementById('resultsBody').style.display = tooLow ? 'none' : '';
+  document.getElementById('chartCard').style.display   = schedule.length ? '' : 'none';
+
+  const paid = schedule.reduce((s, r) => s + r.total, 0);
+  document.getElementById('r-months').textContent   = schedule.length;
+  document.getElementById('r-date').textContent     = schedule.length ? fmtMonth(schedule[schedule.length - 1].date) : '–';
+  document.getElementById('r-paid').textContent     = fmt(paid);
+  document.getElementById('r-interest').textContent = fmt(paid - amount);
+  document.getElementById('scheduleCount').textContent = schedule.length ? schedule.length + ' ' + T('pl.months') : '';
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('en-GB',
+    { day: '2-digit', month: 'short', year: 'numeric' });
+
+  renderScheduleTable();
+  drawChart();
+}
+
+function renderScheduleTable() {
+  document.getElementById('scheduleBody').innerHTML = schedule.map((r, i) =>
+    '<tr><td>' + (i + 1) + '</td><td>' + fmtMonth(r.date) + '</td><td>' + r.rate.toFixed(2) + '%</td>' +
+    '<td>' + fmt(r.principal) + '</td><td>' + fmt(r.interest) + '</td>' +
+    '<td>' + fmt(r.total) + '</td><td>' + fmt(r.remaining) + '</td></tr>'
+  ).join('');
+}
+
+function toggleSchedule() {
+  const wrapper = document.getElementById('scheduleWrapper');
+  const btn     = document.getElementById('toggleBtn');
+  const hidden  = wrapper.style.display === 'none';
+  wrapper.style.display = hidden ? '' : 'none';
+  btn.setAttribute('data-i18n', hidden ? 'schedule.hide' : 'schedule.show');
+  btn.textContent = T(hidden ? 'schedule.hide' : 'schedule.show');
+}
+
+// ── Chart ───────────────────────────────────────────────────────────────────────
+function drawChart() {
+  if (plChart) plChart.destroy();
+  if (!schedule.length) return;
+  const ctx = document.getElementById('plChart').getContext('2d');
+  const line = (label, key, color) => ({
+    label, data: schedule.map(r => r[key]), borderColor: color,
+    backgroundColor: color, borderWidth: 2, pointRadius: 0, tension: .2
+  });
+  plChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: schedule.map(r => fmtMonth(r.date)),
+      datasets: [
+        line(T('pl.sched.remaining'), 'remaining', '#8884d8'),
+        line(T('pl.sched.total'),     'total',     '#82ca9d'),
+        line(T('pl.sched.interest'),  'interest',  '#ffc658'),
+        line(T('pl.sched.principal'), 'principal', '#ff7300')
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { callbacks: { label: c => '  ' + c.dataset.label + ': ' + fmt(c.raw) } } },
+      scales: {
+        x: { ticks: { maxTicksLimit: 8 } },
+        y: { ticks: { callback: v => '$' + v.toLocaleString('en-US') } }
+      }
+    }
+  });
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────────
+document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+renderPeriods();
+calculate();
+
+// Period labels are built in JS, so rebuild them when the language changes.
+const _setLang = WFC.setLang;
+WFC.setLang = function (l) { _setLang(l); renderPeriods(); };
+</script>
+
+</body>
+</html>
