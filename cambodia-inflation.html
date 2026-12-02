@@ -181,7 +181,7 @@
           <span data-i18n="cinf.note.source">National Institute of Statistics (NIS), Cambodia. CPI base: Oct–Dec 2006 = 100.</span>
           <br>
           <span data-i18n="cinf.note.latest_label">Latest data:</span>
-          <span id="latestLabel">August 2026</span>
+          <span id="latestLabel">October 2026</span>
         </div>
 
       </div>
@@ -254,7 +254,7 @@
 <script src="lang.js?v=39"></script>
 <script src="i18n.js?v=2"></script>
 <script>
-// ── CPI Data: 261 months Dec 2004 – Aug 2026 ──
+// ── CPI Data: 263 months Dec 2004 – Oct 2026 ──
 // Source: National Institute of Statistics (NIS), Cambodia. Base: Oct-Dec 2006 = 100.
 const CPI_DATA = [
   [{y:2004,m:12},87.858],
@@ -518,6 +518,8 @@ const CPI_DATA = [
   [{y:2026,m:6},220.769],
   [{y:2026,m:7},219.142],
   [{y:2026,m:8},219.007],
+  [{y:2026,m:9},221.436],
+  [{y:2026,m:10},223.845],
 ];
 
 // ── Helpers ──
@@ -573,7 +575,7 @@ function resetDateRange() {
 // Year-on-year and the moving averages are all computed from CPI_DATA rather
 // than stored, so the admin Inflation tab stays the single place data is
 // entered. Checked against the source workbook: both series reproduce its own
-// columns exactly across all 261 months.
+// columns exactly across all 263 months.
 function monthLabel(y, m) {
   const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return M[m - 1] + ' ' + y;
@@ -799,7 +801,7 @@ function calculate() {
 
   if (!cpiFrom || !cpiTo) {
     document.getElementById('resultsBody').innerHTML =
-      `<div class="placeholder-msg" style="color:#b45309">Selected date is outside available data range (Dec 2004 – Aug 2026).</div>`;
+      `<div class="placeholder-msg" style="color:#b45309">Selected date is outside available data range (Dec 2004 – Oct 2026).</div>`;
     return;
   }
 
